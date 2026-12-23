@@ -340,12 +340,33 @@ function renderDashboard(d) {
   const status = String(d.ai_status || '');
   $('#ai-status').textContent = status === 'AI' ? 'AI verified' : status.startsWith('Fallback') ? 'Safe summary' : status === 'No data' ? 'No data' : '';
 
-  // Recent transactions
-  const rows = Array.isArray(d.recent_transactions) ? d.recent_transactions : [];
-  $('#t-meta').textContent = rows.length ? `Latest ${rows.length} of ${d.transaction_count}` : '';
-  $('#t-body').innerHTML = rows.length
-    ? rows.map((t, i) => `
-      <tr style="animation-delay:${0.05 * i}s">
+  // Transactions (paginated)
+  txState.rows = Array.isArray(d.all_transactions) ? d.all_transactions
+    : Array.isArray(d.recent_transactions) ? d.recent_transactions : [];
+  txState.total = Math.max(Number(d.transaction_count) || 0, txState.rows.length);
+  txState.page = 1;
+  renderTxPage();
+
+  toast(hasData ? 'Analysis complete.' : 'No expenses found for this month.', hasData ? 'ok' : 'bad');
+}
+
+// ---------- transactions table pagination ----------
+const PAGE_SIZE = 8;
+const txState = { rows: [], total: 0, page: 1 };
+
+function renderTxPage(scroll = false) {
+  const { rows, total } = txState;
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  txState.page = Math.min(Math.max(1, txState.page), pages);
+  const start = (txState.page - 1) * PAGE_SIZE;
+  const slice = rows.slice(start, start + PAGE_SIZE);
+
+  $('#t-meta').textContent = rows.length
+    ? `Showing ${start + 1}–${start + slice.length} of ${rows.length}` + (total > rows.length ? ` (${total} recorded)` : '')
+    : '';
+  $('#t-body').innerHTML = slice.length
+    ? slice.map((t, i) => `
+      <tr style="animation-delay:${0.04 * i}s">
         <td>${escapeHtml(formatDate(t.date))}</td>
         <td class="desc">${escapeHtml(t.description)}</td>
         <td><span class="chip" style="--c:${CATEGORIES[t.category] || CATEGORIES.Other}">${escapeHtml(t.category)}</span></td>
@@ -354,8 +375,29 @@ function renderDashboard(d) {
       </tr>`).join('')
     : '<tr class="table-empty"><td colspan="5">No transactions recorded for this month.</td></tr>';
 
-  toast(hasData ? 'Analysis complete.' : 'No expenses found for this month.', hasData ? 'ok' : 'bad');
+  const pager = $('#t-pager');
+  if (pages <= 1) { pager.hidden = true; pager.innerHTML = ''; return; }
+  pager.hidden = false;
+  const btn = (label, page, { disabled = false, active = false, aria = '' } = {}) =>
+    `<button type="button" class="pg${active ? ' active' : ''}" data-page="${page}" ${disabled ? 'disabled' : ''} ${active ? 'aria-current="page"' : ''} ${aria ? `aria-label="${aria}"` : ''}>${label}</button>`;
+  const nums = [];
+  for (let n = 1; n <= pages; n++) {
+    if (n === 1 || n === pages || Math.abs(n - txState.page) <= 1) nums.push(btn(n, n, { active: n === txState.page, aria: `Page ${n}` }));
+    else if (nums[nums.length - 1] !== '<span class="pg-gap">…</span>') nums.push('<span class="pg-gap">…</span>');
+  }
+  pager.innerHTML =
+    btn('← Prev', txState.page - 1, { disabled: txState.page === 1, aria: 'Previous page' }) +
+    `<div class="pg-nums">${nums.join('')}</div>` +
+    btn('Next →', txState.page + 1, { disabled: txState.page === pages, aria: 'Next page' });
+  if (scroll) $('.table-card').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
 }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('#t-pager .pg');
+  if (!b || b.disabled) return;
+  txState.page = Number(b.dataset.page);
+  renderTxPage(true);
+});
 
 function formatDate(iso) {
   const d = new Date(String(iso).slice(0, 10) + 'T00:00:00');
