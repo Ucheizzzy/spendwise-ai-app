@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendWise AI · Know where your money went</title>
+  <meta name="description" content="SpendWise AI categorises your expenses with AI and explains your monthly spending in plain language." />
+  <meta name="theme-color" content="#070A13" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+    <div class="grain"></div>
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="SpendWise AI home">
+      <img src="/favicon.svg" alt="" width="34" height="34" />
+      <span>SpendWise<em>AI</em></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#add">Add expense</a>
+      <a href="#analyse">Analyse</a>
+      <a href="#dashboard">Dashboard</a>
+    </nav>
+    <span class="nav-badge"><i class="dot"></i> Secure · Encrypted in transit</span>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <p class="eyebrow reveal">Personal finance, made intelligent</p>
+      <h1 class="reveal">Know where your money went.<br /><span class="gold">Understand what to do next.</span></h1>
+      <p class="lede reveal">Record an expense in seconds. SpendWise AI files it in the right category, calculates your month with precision and explains it in plain language.</p>
+      <div class="hero-actions reveal">
+        <a class="btn btn-gold" href="#add">Add an expense <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#analyse">Analyse my month</a>
+      </div>
+      <ul class="trust reveal">
+        <li><b>8</b> smart categories</li>
+        <li><b>100%</b> code-calculated totals</li>
+        <li><b>AI</b> explains, never invents</li>
+      </ul>
+    </section>
+
+    <!-- FORMS -->
+    <section class="grid-2">
+      <!-- ADD EXPENSE -->
+      <article class="card reveal" id="add">
+        <header class="card-head">
+          <span class="step">01</span>
+          <div>
+            <h2>Add an expense</h2>
+            <p>AI suggests the category. You can also choose it yourself.</p>
+          </div>
+        </header>
+
+        <form id="expense-form" novalidate>
+          <div class="field">
+            <label for="tx-email">Email address</label>
+            <input id="tx-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <small class="err" data-for="email"></small>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="tx-date">Date</label>
+              <input id="tx-date" name="date" type="date" required />
+              <small class="err" data-for="date"></small>
+            </div>
+            <div class="field">
+              <label for="tx-amount">Amount (₦)</label>
+              <div class="money">
+                <span>₦</span>
+                <input id="tx-amount" name="amount" type="text" inputmode="decimal" placeholder="12,500" autocomplete="off" required />
+              </div>
+              <small class="err" data-for="amount"></small>
+            </div>
+          </div>
+          <div class="field">
+            <label for="tx-description">Description</label>
+            <input id="tx-description" name="description" type="text" maxlength="300" placeholder="e.g. Uber ride to the office" required />
+            <small class="err" data-for="description"></small>
+          </div>
+          <div class="field">
+            <label for="tx-category">Category <span class="opt">optional</span></label>
+            <select id="tx-category" name="category">
+              <option value="">Let AI decide</option>
+              <option>Transport</option><option>Food</option><option>Housing</option><option>Utilities</option>
+              <option>Entertainment</option><option>Education</option><option>Shopping</option><option>Other</option>
+            </select>
+            <small class="err" data-for="category"></small>
+          </div>
+          <button class="btn btn-gold btn-block" type="submit" id="tx-submit">
+            <span class="label">Save expense</span><span class="spinner" aria-hidden="true"></span>
+          </button>
+          <div class="alert" id="tx-alert" role="alert" hidden></div>
+        </form>
+
+        <!-- RESULT -->
+        <div class="receipt" id="tx-result" hidden aria-live="polite">
+          <div class="receipt-top">
+            <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+            <div>
+              <h3 id="r-title">Expense saved</h3>
+              <p class="mono" id="r-id">TXN-</p>
+            </div>
+          </div>
+          <dl class="receipt-grid">
+            <div><dt>Amount</dt><dd id="r-amount" class="num">—</dd></div>
+            <div><dt>Category</dt><dd><span class="chip" id="r-category">—</span></dd></div>
+            <div class="span-2"><dt>Description</dt><dd id="r-desc">—</dd></div>
+            <div class="span-2">
+              <dt>AI confidence <span id="r-source" class="tag"></span></dt>
+              <dd><div class="meter"><span id="r-meter"></span></div><span id="r-conf" class="mono">0%</span></dd>
+            </div>
+          </dl>
+          <button class="btn btn-ghost btn-block" id="tx-again" type="button">Add another expense</button>
+        </div>
+      </article>
+
+      <!-- ANALYSE -->
+      <article class="card reveal" id="analyse">
+        <header class="card-head">
+          <span class="step">02</span>
+          <div>
+            <h2>Analyse your month</h2>
+            <p>Totals are calculated by code. AI only explains them.</p>
+          </div>
+        </header>
+
+        <form id="analysis-form" novalidate>
+          <div class="field">
+            <label for="an-email">Email address</label>
+            <input id="an-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <small class="err" data-for="email"></small>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="an-month">Month</label>
+              <input id="an-month" name="month" type="month" required />
+              <small class="err" data-for="month"></small>
+            </div>
+            <div class="field">
+              <label for="an-income">Monthly income (₦)</label>
+              <div class="money">
+                <span>₦</span>
+                <input id="an-income" name="monthly_income" type="text" inputmode="decimal" placeholder="500,000" autocomplete="off" required />
+              </div>
+              <small class="err" data-for="monthly_income"></small>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-block" type="submit" id="an-submit">
+            <span class="label">Analyse spending</span><span class="spinner" aria-hidden="true"></span>
+          </button>
+          <div class="alert" id="an-alert" role="alert" hidden></div>
+        </form>
+
+        <div class="how">
+          <h4>How SpendWise works</h4>
+          <ol>
+            <li><b>Validate</b> every input before anything is saved.</li>
+            <li><b>Categorise</b> with AI, checked against 8 fixed categories.</li>
+            <li><b>Calculate</b> totals in code, to the kobo.</li>
+            <li><b>Explain</b> with AI, and every number is checked against our totals.</li>
+          </ol>
+        </div>
+      </article>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section class="dashboard" id="dashboard" aria-live="polite">
+      <div class="dash-head reveal">
+        <div>
+          <p class="eyebrow">Monthly dashboard</p>
+          <h2 id="d-title">Your spending, explained</h2>
+        </div>
+        <p class="mono muted" id="d-meta"></p>
+      </div>
+
+      <!-- placeholder before first analysis -->
+      <div class="placeholder card reveal" id="d-placeholder">
+        <div class="ph-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <h3>Your dashboard appears here</h3>
+        <p>Choose a month and enter your income in <a href="#analyse">Analyse your month</a>.</p>
+      </div>
+
+      <!-- skeleton while loading -->
+      <div class="skeleton-wrap" id="d-skeleton" hidden>
+        <div class="kpis"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+        <div class="grid-dash"><div class="sk tall"></div><div class="sk tall"></div></div>
+      </div>
+
+      <div id="d-content" hidden>
+        <div class="kpis">
+          <div class="kpi card"><span class="kpi-label">Monthly income</span><strong class="num" id="k-income" data-money>₦0</strong><span class="kpi-sub">As entered</span></div>
+          <div class="kpi card"><span class="kpi-label">Total spending</span><strong class="num" id="k-spend" data-money>₦0</strong><span class="kpi-sub" id="k-count">0 expenses</span></div>
+          <div class="kpi card" id="k-remaining-card"><span class="kpi-label">Remaining</span><strong class="num" id="k-remaining" data-money>₦0</strong><span class="kpi-sub" id="k-remaining-sub">Left this month</span></div>
+          <div class="kpi card"><span class="kpi-label">Income spent</span><strong class="num" id="k-pct">0%</strong>
+            <div class="progress"><span id="k-progress"></span></div>
+          </div>
+        </div>
+
+        <div class="grid-dash">
+          <div class="card">
+            <div class="panel-head"><h3>Where it went</h3><span class="muted" id="c-top"></span></div>
+            <div class="breakdown">
+              <div class="donut-wrap">
+                <svg class="donut" viewBox="0 0 200 200" id="donut" role="img" aria-label="Spending by category">
+                  <circle class="donut-track" cx="100" cy="100" r="78" />
+                </svg>
+                <div class="donut-center"><span class="muted">Spent</span><strong class="num" id="donut-total">₦0</strong></div>
+              </div>
+              <ul class="bars" id="bars"></ul>
+            </div>
+            <div class="empty" id="empty-state" hidden>
+              <div class="empty-icon" aria-hidden="true">₦</div>
+              <h4>No expenses for this month yet</h4>
+              <p>Add your expenses as they happen, then analyse again.</p>
+              <a class="btn btn-ghost" href="#add">Add an expense</a>
+            </div>
+          </div>
+
+          <div class="card ai-card">
+            <div class="panel-head"><h3><span class="spark" aria-hidden="true">✦</span> AI summary</h3><span class="tag" id="ai-status"></span></div>
+            <p class="headline" id="ai-headline"></p>
+            <ul class="insights" id="ai-insights"></ul>
+            <div class="action">
+              <span class="action-label">Suggested next step</span>
+              <p id="ai-action"></p>
+            </div>
+            <p class="disclaimer">Budgeting observations only. Not investment, tax, credit or debt advice.</p>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="panel-head"><h3>Recent transactions</h3><span class="muted" id="t-meta"></span></div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="right">Amount</th><th>ID</th></tr></thead>
+              <tbody id="t-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><b>SpendWise AI</b> · 10Alytics Business AI Automation Capstone</p>
+    <p class="muted">Vercel · n8n · Airtable · AI. Your data is used only to provide this service.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
