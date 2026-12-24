@@ -238,7 +238,16 @@
         </div>
 
         <div class="card table-card">
-          <div class="panel-head"><h3>Recent transactions</h3><span class="muted" id="t-meta"></span></div>
+          <div class="panel-head">
+            <h3>Recent transactions</h3>
+            <div class="panel-actions">
+              <span class="muted" id="t-meta"></span>
+              <button type="button" class="btn btn-ghost btn-sm" id="pdf-btn" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                Download PDF
+              </button>
+            </div>
+          </div>
           <div class="table-scroll">
             <table>
               <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="right">Amount</th><th>ID</th></tr></thead>
@@ -250,6 +259,9 @@
       </div>
     </section>
   </main>
+
+  <!-- Printable statement: filled by main.js, only visible when printing / saving as PDF -->
+  <section class="statement" id="statement" aria-hidden="true"></section>
 
   <footer class="foot">
     <p><b>SpendWise AI</b> · 10Alytics Business AI Automation Capstone</p>
