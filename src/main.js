@@ -296,6 +296,7 @@ anForm.addEventListener('submit', async e => {
 });
 
 function renderDashboard(d) {
+  lastDashboard = d;
   dashState('ready');
   const hasData = d.has_data !== false && Number(d.transaction_count) > 0;
   $('#d-title').textContent = d.month_label || d.month;
@@ -346,6 +347,7 @@ function renderDashboard(d) {
   txState.total = Math.max(Number(d.transaction_count) || 0, txState.rows.length);
   txState.page = 1;
   renderTxPage();
+  $('#pdf-btn').hidden = !txState.rows.length;
 
   toast(hasData ? 'Analysis complete.' : 'No expenses found for this month.', hasData ? 'ok' : 'bad');
 }
@@ -398,6 +400,98 @@ document.addEventListener('click', e => {
   txState.page = Number(b.dataset.page);
   renderTxPage(true);
 });
+
+// ---------- PDF statement (browser "Save as PDF") ----------
+let lastDashboard = null;
+
+function buildStatement(d) {
+  const rows = txState.rows;
+  const generated = new Date().toLocaleString(CONFIG.LOCALE, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const breakdown = Array.isArray(d.category_breakdown) ? d.category_breakdown : [];
+  const remainingClass = d.remaining < 0 ? 'neg' : 'pos';
+  const missing = (Number(d.transaction_count) || 0) - rows.length;
+
+  return `
+    <header class="st-head">
+      <div class="st-brand"><img src="/favicon.svg" alt="" width="40" height="40" /><div><strong>SpendWise <em>AI</em></strong><span>Know where your money went.</span></div></div>
+      <div class="st-title"><h1>Monthly Spending Statement</h1><p>${escapeHtml(d.month_label || d.month)}</p></div>
+    </header>
+
+    <dl class="st-meta">
+      <div><dt>Account</dt><dd>${escapeHtml(d.email || $('#an-email').value)}</dd></div>
+      <div><dt>Period</dt><dd>${escapeHtml(d.month_label || d.month)}</dd></div>
+      <div><dt>Statement ID</dt><dd>${escapeHtml(d.analysis_id || '—')}</dd></div>
+      <div><dt>Generated</dt><dd>${escapeHtml(generated)}</dd></div>
+    </dl>
+
+    <section class="st-kpis">
+      <div><span>Monthly income</span><strong>${escapeHtml(fmt(d.monthly_income))}</strong></div>
+      <div><span>Total spending</span><strong>${escapeHtml(fmt(d.total_spending))}</strong><small>${escapeHtml(d.transaction_count)} expense${d.transaction_count === 1 ? '' : 's'}</small></div>
+      <div class="${remainingClass}"><span>Remaining</span><strong>${escapeHtml(fmt(d.remaining))}</strong>${d.remaining < 0 ? '<small>Spending exceeded income</small>' : ''}</div>
+      <div><span>Income spent</span><strong>${escapeHtml(Number(d.spending_percentage || 0).toFixed(1))}%</strong></div>
+    </section>
+
+    <section class="st-grid">
+      <div class="st-block">
+        <h2>Spending by category</h2>
+        <table class="st-cats">
+          <thead><tr><th>Category</th><th class="r">Items</th><th class="r">Amount</th><th class="r">Share</th></tr></thead>
+          <tbody>${breakdown.map(c => `
+            <tr>
+              <td><i style="background:${CATEGORIES[c.category] || CATEGORIES.Other}"></i>${escapeHtml(c.category)}</td>
+              <td class="r">${escapeHtml(c.count ?? '')}</td>
+              <td class="r">${escapeHtml(fmt(c.amount))}</td>
+              <td class="r"><span class="st-bar"><b style="width:${Math.min(100, Number(c.share) || 0)}%;background:${CATEGORIES[c.category] || CATEGORIES.Other}"></b></span>${escapeHtml(c.share)}%</td>
+            </tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="st-block st-ai">
+        <h2>AI summary</h2>
+        <p class="st-headline">${escapeHtml(d.headline || '')}</p>
+        <ul>${(d.insights || []).map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
+        <p class="st-action"><b>Suggested next step:</b> ${escapeHtml(d.suggested_action || '')}</p>
+        <p class="st-note">Budgeting observations only. Not investment, tax, credit or debt advice.</p>
+      </div>
+    </section>
+
+    <section class="st-block">
+      <h2>Transactions</h2>
+      <table class="st-tx">
+        <thead><tr><th>#</th><th>Date</th><th>Description</th><th>Category</th><th class="r">Amount</th><th>Transaction ID</th></tr></thead>
+        <tbody>${rows.map((t, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(formatDate(t.date))}</td>
+            <td>${escapeHtml(t.description)}</td>
+            <td>${escapeHtml(t.category)}</td>
+            <td class="r">${escapeHtml(fmt(t.amount))}</td>
+            <td class="mono">${escapeHtml(t.transaction_id)}</td>
+          </tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="4">Total spending (${escapeHtml(d.transaction_count)} expenses)</td><td class="r">${escapeHtml(fmt(d.total_spending))}</td><td></td></tr></tfoot>
+      </table>
+      ${missing > 0 ? `<p class="st-note">Showing ${rows.length} of ${escapeHtml(d.transaction_count)} transactions. Update the analysis workflow to include all transactions.</p>` : ''}
+    </section>
+
+    <footer class="st-foot">
+      <span>All totals are calculated by SpendWise AI from your recorded transactions. The AI summary explains these totals and does not change them.</span>
+      <span>SpendWise AI · ${escapeHtml(generated)}</span>
+    </footer>`;
+}
+
+function downloadStatement() {
+  if (!lastDashboard || !txState.rows.length) return;
+  $('#statement').innerHTML = buildStatement(lastDashboard);
+  const prevTitle = document.title;
+  const who = String(lastDashboard.email || 'user').split('@')[0].replace(/[^\w-]/g, '');
+  document.title = `SpendWise_Statement_${lastDashboard.month || ''}_${who}`; // browsers use the title as the PDF file name
+  const restore = () => { document.title = prevTitle; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  // let the logo and layout settle before opening the print dialog
+  setTimeout(() => window.print(), 150);
+  toast('Choose "Save as PDF" as the destination, then click Save.');
+}
+
+document.addEventListener('click', e => { if (e.target.closest('#pdf-btn')) downloadStatement(); });
 
 function formatDate(iso) {
   const d = new Date(String(iso).slice(0, 10) + 'T00:00:00');
